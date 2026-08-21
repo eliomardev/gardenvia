@@ -1,45 +1,22 @@
-import os
-
-import psycopg
 from fastapi import FastAPI
 
+from app.api.routes.health import router as health_router
+from app.core.config import settings
+
+
 app = FastAPI(
-    title="GardenVIA API",
-    version="0.1.0",
+    title=settings.app_name,
+    version=settings.app_version,
 )
 
 
-@app.get("/health")
-def health():
+app.include_router(health_router)
+
+
+@app.get("/")
+def root():
     return {
-        "status": "ok",
-        "service": "gardenvia-api",
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "status": "running",
     }
-
-
-@app.get("/health/database")
-def health_database():
-    database_url = os.getenv("DATABASE_URL")
-
-    try:
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT version();")
-                postgres_version = cursor.fetchone()[0]
-
-                cursor.execute("SELECT PostGIS_Version();")
-                postgis_version = cursor.fetchone()[0]
-
-        return {
-            "status": "ok",
-            "database": "connected",
-            "postgresql": postgres_version,
-            "postgis": postgis_version,
-        }
-
-    except Exception as error:
-        return {
-            "status": "error",
-            "database": "disconnected",
-            "detail": str(error),
-        }
